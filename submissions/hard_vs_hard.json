@@ -1,6 +1,6 @@
 {
   "protocol": "two-team-round-robin",
-  "episodes_per_pair_side": 10,
+  "episodes_per_pair_side": 20,
   "agents_per_team": 25,
   "map_size": 27,
   "seed": 20261216,
@@ -9,38 +9,38 @@
   ],
   "policies": [
     "hard_red",
-    "hard_blue"
+    "easy_blue"
   ],
   "rows": [
     {
       "setting": "hard",
       "red_policy": "hard_red",
-      "blue_policy": "hard_blue",
+      "blue_policy": "easy_blue",
       "red_policy_side": "red",
-      "episodes": 10,
+      "episodes": 20,
       "red_win_rate": 0.3,
-      "blue_win_rate": 0.7,
-      "draw_rate": 0.0,
-      "red_kill_pct": 79.6,
-      "blue_kill_pct": 96.8,
-      "red_death_pct": 96.8,
-      "blue_death_pct": 79.6,
-      "mean_length": 77.9
+      "blue_win_rate": 0.65,
+      "draw_rate": 0.05,
+      "red_kill_pct": 82.2,
+      "blue_kill_pct": 94.4,
+      "red_death_pct": 94.4,
+      "blue_death_pct": 82.2,
+      "mean_length": 77.95
     },
     {
       "setting": "hard",
-      "red_policy": "hard_blue",
+      "red_policy": "easy_blue",
       "blue_policy": "hard_red",
       "red_policy_side": "blue",
-      "episodes": 10,
-      "red_win_rate": 0.3,
-      "blue_win_rate": 0.7,
+      "episodes": 20,
+      "red_win_rate": 0.5,
+      "blue_win_rate": 0.5,
       "draw_rate": 0.0,
-      "red_kill_pct": 79.6,
-      "blue_kill_pct": 96.8,
-      "red_death_pct": 96.8,
-      "blue_death_pct": 79.6,
-      "mean_length": 77.9
+      "red_kill_pct": 90.2,
+      "blue_kill_pct": 90.4,
+      "red_death_pct": 90.4,
+      "blue_death_pct": 90.2,
+      "mean_length": 127.4
     }
   ]
 }

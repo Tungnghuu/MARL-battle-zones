@@ -105,12 +105,70 @@ def _episode(env, red: Policy, blue: Policy, seed: int) -> dict:
     return env.get_stats()
 
 
-def _record_episode(env, red: Policy, blue: Policy, seed: int, path: str) -> dict:
+class _LiveRenderer:
+    def __init__(self, fps: int):
+        try:
+            import pygame
+        except ImportError as exc:
+            raise RuntimeError("--render-live requires pygame; install it with `pip install pygame`") from exc
+        self.pygame = pygame
+        self.fps = fps
+        pygame.init()
+        self.screen = pygame.display.set_mode((520, 100))
+        pygame.display.set_caption("Battle Zones")
+        self.clock = pygame.time.Clock()
+        self.open = True
+        self.show_status("Starting Battle Zones...")
+
+    def show_status(self, message: str) -> None:
+        if not self.open:
+            return
+        pygame = self.pygame
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                self.open = False
+        if not self.open:
+            return
+        self.screen.fill((24, 28, 38))
+        font = pygame.font.Font(None, 28)
+        label = font.render(message, True, (240, 240, 240))
+        self.screen.blit(label, (18, 35))
+        pygame.display.flip()
+        self.clock.tick(30)
+
+    def show(self, frame) -> None:
+        pygame = self.pygame
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                self.open = False
+        if not self.open:
+            return
+        # battle_zones.render_state returns an HxWx3 uint8 NumPy array.
+        frame = np.asarray(frame, dtype=np.uint8)
+        height, width = frame.shape[:2]
+        size = (width, height)
+        if self.screen.get_size() != size:
+            self.screen = pygame.display.set_mode(size)
+            pygame.display.set_caption("Battle Zones")
+        surface = pygame.image.frombuffer(frame.tobytes(), size, "RGB")
+        self.screen.blit(surface, (0, 0))
+        pygame.display.flip()
+        self.clock.tick(self.fps)
+
+    def close(self) -> None:
+        self.pygame.quit()
+
+
+def _record_episode(env, red: Policy, blue: Policy, seed: int,
+                    path: str | None, live_renderer: _LiveRenderer | None = None) -> dict:
     import battle_zones as bz
 
     obs, _ = env.reset(seed=seed)
     red_names, blue_names = _team_names(env, "red"), _team_names(env, "blue")
-    frames = [bz.render_state(env.state(), cell=8)]
+    frame = bz.render_state(env.state(), cell=8)
+    frames = [frame]
+    if live_renderer:
+        live_renderer.show(frame)
     while env.agents:
         live = set(env.agents)
         red_actions = red.act(_stack_obs(obs, red_names, live))
@@ -118,9 +176,13 @@ def _record_episode(env, red: Policy, blue: Policy, seed: int, path: str) -> dic
         actions = {n: int(a) for n, a in zip(red_names, red_actions) if n in live}
         actions.update({n: int(a) for n, a in zip(blue_names, blue_actions) if n in live})
         obs, *_ = env.step(actions)
-        frames.append(bz.render_state(env.state(), cell=8))
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    bz.save_gif(frames, path, fps=8)
+        frame = bz.render_state(env.state(), cell=8)
+        if live_renderer:
+            live_renderer.show(frame)
+        frames.append(frame)
+    if path:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        bz.save_gif(frames, path, fps=8)
     return env.get_stats()
 
 
@@ -191,10 +253,24 @@ def main() -> None:
                         help="also record one match as GIF, with the first policy on red")
     parser.add_argument("--render-setting", choices=["easy", "hard"], default="easy")
     parser.add_argument("--render-output", default="round_robin_combat.gif")
+    parser.add_argument("--render-live", action="store_true",
+                        help="also show the rendered match in a live Pygame window")
+    parser.add_argument("--render-fps", type=int, default=8,
+                        help="playback speed for --render-live (default: 8 frames per second)")
     parser.add_argument("--output", default="round_robin_results.json")
     args = parser.parse_args()
     if args.episodes < 1:
         parser.error("--episodes must be at least 1")
+    if args.render_fps < 1:
+        parser.error("--render-fps must be at least 1")
+    if args.render_live and not args.render_match:
+        parser.error("--render-live requires --render-match")
+
+    # Open the desktop window before ZIP extraction or loading TorchScript
+    # checkpoints, so startup work is visible instead of looking stalled.
+    live_renderer = _LiveRenderer(args.render_fps) if args.render_live else None
+    if live_renderer:
+        live_renderer.show_status("Loading environment and policies...")
 
     if args.battle_zones_zip:
         archive = Path(args.battle_zones_zip).expanduser().resolve()
@@ -246,12 +322,8 @@ def main() -> None:
     if len(policies) < 2:
         parser.error("provide at least two policies (use --policy and/or --random)")
 
-    result = round_robin(policies, args.settings, args.episodes, args.seed,
-                         args.max_cycles, agents_per_team=args.agents_per_team)
-    output = Path(args.output)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(result, indent=2), encoding="utf-8")
-    print(f"Saved {len(result['rows'])} matchup rows to {output}")
+    # Run the requested live combat first so the user sees it immediately,
+    # instead of waiting for every round-robin episode to finish.
     if args.render_match:
         red_name, blue_name = args.render_match
         if red_name not in policies or blue_name not in policies:
@@ -260,10 +332,27 @@ def main() -> None:
         env = bz.parallel_env(args.render_setting,
                               map_size=_map_size_for_agents(args.agents_per_team),
                               max_cycles=args.max_cycles)
-        stats = _record_episode(env, policies[red_name], policies[blue_name],
-                                args.seed, args.render_output)
-        env.close()
-        print(f"Saved combat GIF to {args.render_output} (winner: {stats['winner']})")
+        try:
+            stats = _record_episode(env, policies[red_name], policies[blue_name],
+                                    args.seed, args.render_output, live_renderer)
+        finally:
+            env.close()
+        if live_renderer:
+            live_renderer.close()
+        if args.render_live:
+            print(f"Live match finished; saved combat GIF to {args.render_output} (winner: {stats['winner']})")
+        else:
+            print(f"Saved combat GIF to {args.render_output} (winner: {stats['winner']})")
+        # Keep the benchmark's random policy stream independent of the preview.
+        if args.random:
+            policies["random"] = RandomPolicy(bz.N_ACTIONS, args.seed)
+
+    result = round_robin(policies, args.settings, args.episodes, args.seed,
+                         args.max_cycles, agents_per_team=args.agents_per_team)
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    print(f"Saved {len(result['rows'])} matchup rows to {output}")
 
 
 if __name__ == "__main__":

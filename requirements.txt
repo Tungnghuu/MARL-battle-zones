@@ -4,3 +4,4 @@ pettingzoo
 magent2
 pillow
 torch
+pygame

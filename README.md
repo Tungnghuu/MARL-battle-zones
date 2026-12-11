@@ -116,6 +116,26 @@ Policy thứ nhất điều khiển đội đỏ. GIF được lưu ở đườn
 `--render-output`; trận ghi hình dùng seed gốc của benchmark. Cần Pillow và
 hàm render có trong package Battle Zones.
 
+Để vừa xem trận trực tiếp trong cửa sổ Pygame vừa lưu GIF, thêm `--render-live`
+và `--render-match`. GIF vẫn được lưu theo `--render-output`. Tốc độ hiển thị
+mặc định là 8 lượt hình mỗi giây; chỉnh bằng `--render-fps`. Cài Pygame nếu máy
+chưa có (`pip install pygame`):
+
+```bash
+python benchmark/round_robin.py \
+  --battle-zones-zip ./battle_zones.zip \
+  --policy mappo=submissions/mappo_easy.pt \
+  --random \
+  --render-match mappo random \
+  --render-setting easy \
+  --render-live --render-fps 12
+```
+
+Đóng cửa sổ sẽ ẩn phần hiển thị; trận vẫn chạy đến hết và GIF vẫn được lưu.
+Khi bật `--render-live`, cửa sổ Pygame mở ngay lúc bắt đầu nạp môi trường và
+policy. Trận mẫu chạy trước vòng benchmark; sau đó chương trình mới bắt đầu
+các episode dùng để tính kết quả.
+
 ### Tham số thường dùng
 
 ```text
@@ -132,6 +152,8 @@ hàm render có trong package Battle Zones.
 --render-match RED BLUE     Ghi một trận thành GIF
 --render-setting easy|hard  Mức dùng để ghi GIF
 --render-output PATH        Đường dẫn file GIF
+--render-live               Hiển thị trận trong cửa sổ Pygame
+--render-fps N              Tốc độ hiển thị trực tiếp (mặc định 8)
 --output PATH               Đường dẫn file JSON kết quả
 ```
 
