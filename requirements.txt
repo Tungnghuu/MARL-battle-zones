@@ -1,0 +1,6 @@
+numpy
+gymnasium
+pettingzoo
+magent2
+pillow
+torch

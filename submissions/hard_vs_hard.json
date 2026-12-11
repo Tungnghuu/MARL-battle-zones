@@ -1,0 +1,46 @@
+{
+  "protocol": "two-team-round-robin",
+  "episodes_per_pair_side": 10,
+  "agents_per_team": 25,
+  "map_size": 27,
+  "seed": 20261216,
+  "settings": [
+    "hard"
+  ],
+  "policies": [
+    "hard_red",
+    "hard_blue"
+  ],
+  "rows": [
+    {
+      "setting": "hard",
+      "red_policy": "hard_red",
+      "blue_policy": "hard_blue",
+      "red_policy_side": "red",
+      "episodes": 10,
+      "red_win_rate": 0.3,
+      "blue_win_rate": 0.7,
+      "draw_rate": 0.0,
+      "red_kill_pct": 79.6,
+      "blue_kill_pct": 96.8,
+      "red_death_pct": 96.8,
+      "blue_death_pct": 79.6,
+      "mean_length": 77.9
+    },
+    {
+      "setting": "hard",
+      "red_policy": "hard_blue",
+      "blue_policy": "hard_red",
+      "red_policy_side": "blue",
+      "episodes": 10,
+      "red_win_rate": 0.3,
+      "blue_win_rate": 0.7,
+      "draw_rate": 0.0,
+      "red_kill_pct": 79.6,
+      "blue_kill_pct": 96.8,
+      "red_death_pct": 96.8,
+      "blue_death_pct": 79.6,
+      "mean_length": 77.9
+    }
+  ]
+}
